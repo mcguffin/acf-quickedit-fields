@@ -168,11 +168,28 @@ abstract class EditFeature extends Feature {
 		// avoid infinite loop
 		remove_action( 'save_post', [ $this, 'save_acf_post_meta' ], 10 );
 
-		$ret = acf_save_post( $post_id, $this->get_save_data( $post_id ) );
+		$data = $this->get_save_data( $post_id ) ?? $_POST[ 'acf' ] ?? null;
+		$ret = acf_save_post( $post_id, $data );
+		$this->synchronize_taxonomy_relations( $post_id, $data );
 
 		add_action( 'save_post', [ $this, 'save_acf_post_meta' ], 10, 1 );
 
 		return $ret;
+	}
+
+	protected function synchronize_taxonomy_relations(string|int $post_id, ?array $data): void {
+    	if ( empty( $data ) ) {
+        	return;
+    	}
+
+    	foreach ( $this->fields as $field ) {
+        	$acf_field = $field->get_acf_field();
+        	if ( $acf_field['type'] !== 'taxonomy' ) {
+            	continue;
+        	}
+        	$field_data = array_map( 'intval', $data[ $acf_field[ 'key' ] ] ?: [] );
+        	wp_set_object_terms( $post_id, $field_data, $acf_field[ 'taxonomy' ] );
+    	}
 	}
 
 	/**
