@@ -23,7 +23,12 @@ trait BulkOperationLists {
 	 */
 	public function do_bulk_operation( $operation, $new_value, $object_id ) {
 
-		$old_value = (array) $this->get_value( $object_id, false );
+		$raw_old = $this->get_value( $object_id, false );
+		if ( is_array( $raw_old ) && isset( $raw_old['id'] ) ) {
+			$raw_old = [ $raw_old['id'] ];
+		}
+		$old_value = array_filter( (array) $raw_old, function( $v ) { return $v !== '' && $v !== null && $v !== false; } );
+		$new_value = array_filter( (array) $new_value, function( $v ) { return $v !== '' && $v !== null && $v !== false; } );
 
 		if ( 'union' === $operation ) {
 			$value = array_unique( array_merge( $old_value, $new_value ) );
