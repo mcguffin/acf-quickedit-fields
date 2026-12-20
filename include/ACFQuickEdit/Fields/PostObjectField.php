@@ -76,10 +76,25 @@ class PostObjectField extends SelectField {
 	 */
 	protected function sanitize_ajax_result( $value ) {
 
+		if ( is_array( $value ) ) {
+			if ( isset( $value['id'] ) ) {
+				$value = $value['id'];
+			} else {
+				$items = [];
+				foreach ( $value as $item ) {
+					$sanitized = $this->sanitize_ajax_result( $item );
+					if ( is_array( $sanitized ) ) {
+						$items[] = $sanitized;
+					}
+				}
+				return $items;
+			}
+		}
+
 		$value = intval( $value );
 
 		// bail if post doesn't exist
-		if ( ! get_post( $value ) ) {
+		if ( ! $value || ! get_post( $value ) ) {
 			return '';
 		}
 

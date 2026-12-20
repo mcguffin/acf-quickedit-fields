@@ -21,7 +21,7 @@ trait BulkOperationNumeric {
 	 */
 	public function do_bulk_operation( $operation, $new_value, $object_id ) {
 
-		$old_value = $this->get_value( $object_id, false );
+		$old_value = is_numeric( $this->get_value( $object_id, false ) ) ? floatval( $this->get_value( $object_id, false ) ) : 0.0;
 		$new_value = floatval( $new_value );
 
 		if ( 'add' === $operation ) {
@@ -31,7 +31,7 @@ trait BulkOperationNumeric {
 		} else if ( 'multiply' === $operation ) {
 			$value = $old_value * $new_value;
 		} else if ( 'divide' === $operation ) {
-			if ( $new_value !== 0 ) {
+			if ( $new_value != 0.0 ) {
 				// Division by zero
 				$value = $old_value / $new_value;
 			} else {
@@ -48,15 +48,17 @@ trait BulkOperationNumeric {
 	 *	@inheritdoc
 	 */
 	public function sanitize_value( $value, $context = 'db' ) {
+		$value = is_numeric( $value ) ? floatval( $value ) : 0.0;
 		// check min/max/step
-		if ( $this->acf_field['min'] ) {
-			$value = max( $this->acf_field['min'], $value );
+		if ( isset( $this->acf_field['min'] ) && is_numeric( $this->acf_field['min'] ) ) {
+			$value = max( floatval( $this->acf_field['min'] ), $value );
 		}
-		if ( $this->acf_field['max'] ) {
-			$value = min( $this->acf_field['max'], $value );
+		if ( isset( $this->acf_field['max'] ) && is_numeric( $this->acf_field['max'] ) ) {
+			$value = min( floatval( $this->acf_field['max'] ), $value );
 		}
-		if ( $this->acf_field['step'] ) {
-			$value = round( $value / $this->acf_field['step'] ) * $this->acf_field['step'];
+		if ( isset( $this->acf_field['step'] ) && is_numeric( $this->acf_field['step'] ) && floatval( $this->acf_field['step'] ) != 0.0 ) {
+			$step = floatval( $this->acf_field['step'] );
+			$value = round( $value / $step ) * $step;
 		}
 		return $value;
 	}
@@ -70,7 +72,7 @@ trait BulkOperationNumeric {
 		} else if ( 'multiply' === $operation ) {
 		} else if ( 'divide' === $operation ) {
 			// everybody loves division by zero
-			return floatval( $new_value ) !== 0;
+			return floatval( $new_value ) != 0.0;
 		}
 		return $valid;
 	}
